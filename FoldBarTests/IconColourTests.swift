@@ -182,6 +182,55 @@ struct IconColourTests {
         #expect(colouredFringe.allSatisfy { $0.matches(pink, tolerance: 0.06) })
     }
 
+    @Test("A colourful tile keeps opaque detail close to the menu-bar background")
+    func multitoneArtworkKeepsItsInterior() throws {
+        let background = Screenshot(backdrop: RGB(red: 221, green: 232, blue: 244))
+        var source = background
+        let tile = RGB(red: 28, green: 31, blue: 36)
+        let paleDetail = RGB(red: 228, green: 229, blue: 234)
+        let warmDetail = RGB(red: 234, green: 194, blue: 169)
+        source.fill(x: 6..<42, y: 6..<42, colour: tile)
+        source.fill(x: 10..<38, y: 10..<38, colour: paleDetail)
+        source.fill(x: 14..<34, y: 14..<28, colour: warmDetail)
+
+        let image = try #require(IconCapturer.menuBarImage(
+            from: source.image(),
+            logicalSize: CGSize(width: 24, height: 24),
+            background: background.image()
+        ))
+        #expect(!image.isTemplate)
+        let output = try pixels(in: image)
+        #expect(output.filter { $0.alpha > 0.97 && $0.matches(paleDetail, tolerance: 0.02) }.count >= 400)
+        #expect(output.filter { $0.alpha > 0.97 && $0.matches(warmDetail, tolerance: 0.02) }.count >= 270)
+        #expect(output.filter { $0.alpha > 0.97 && $0.matches(tile, tolerance: 0.02) }.count >= 180)
+    }
+
+    @Test("A genuine cutout keeps both its transparent centre and its antialiasing")
+    func colouredArtworkKeepsItsCutout() throws {
+        let backdrop = RGB(red: 221, green: 232, blue: 244)
+        let background = Screenshot(backdrop: backdrop)
+        var source = background
+        let colour = RGB(red: 210, green: 26, blue: 157)
+        source.fill(x: 6..<42, y: 6..<42, colour: colour)
+        source.fill(x: 12..<36, y: 12..<36, colour: colour, coverage: 0.4)
+        source.fill(x: 14..<34, y: 14..<34, colour: backdrop)
+
+        let image = try #require(IconCapturer.menuBarImage(
+            from: source.image(),
+            logicalSize: CGSize(width: 24, height: 24),
+            background: background.image()
+        ))
+        #expect(!image.isTemplate)
+        let rendered = try #require(image.cgImage(forProposedRect: nil, context: nil, hints: nil))
+        let bitmap = NSBitmapImageRep(cgImage: rendered)
+        let centre = try #require(bitmap.colorAt(x: bitmap.pixelsWide / 2, y: bitmap.pixelsHigh / 2))
+        #expect(centre.alphaComponent == 0)
+        let output = try pixels(in: image)
+        #expect(output.filter {
+            abs($0.alpha - 0.4) < 0.06 && $0.matches(colour, tolerance: 0.06)
+        }.count >= 130)
+    }
+
     @Test("A coloured backdrop without artwork remains an empty capture")
     func colouredBackdropWithoutArtwork() throws {
         let background = Screenshot(backdrop: RGB(red: 210, green: 30, blue: 150))

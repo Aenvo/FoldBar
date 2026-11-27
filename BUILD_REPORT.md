@@ -1,5 +1,30 @@
 # FoldBar build report
 
+## Multicolour menu-bar artwork — 2026-11-28
+
+- MuseLink's native artwork includes a dark rounded-square backing. Its
+  captured panel proxy had holes in the light fabric and a warmer face because
+  the matte estimator was also interpreting interior artwork as edge coverage.
+- Colour recovery now preserves captured interior pixels where there is
+  evidence of artwork and applies matte recovery along the contour and
+  verified transparent cutouts. Neutral template processing is unchanged.
+- The same live MuseLink capture and background pair reproduced the old
+  corruption and rendered the filled light artwork with the new processing.
+  The installed candidate also recaptured an already managed MuseLink icon
+  on startup. A real drag out and back in produced the corrected proxy, and
+  the managed bundle array matched its pre-test value.
+- **156 Swift Testing tests in 15 suites passed** on macOS 27.2 with Xcode
+  27.2. The two colour regressions cover pale filled detail and a genuine
+  cutout with antialiased edges. The universal arm64/x86_64 Release build
+  completed without Swift source warnings. XcodeGen reproduced the project,
+  and `git diff --check` passed.
+- The signed local build runs from `/Applications/FoldBar.app`. Strict
+  signature verification passed with the same designated requirement. Its
+  executable SHA-256 is
+  `dcd759a9aade4e724bd940ad52a6a5d7d56b545fdee29027816cbb8b91bb90a7`.
+  The live colour check used the existing grants and one display on macOS
+  27.2.
+
 ## Menu-bar drag readiness — 2026-11-28
 
 - On macOS 27, opening the panel revalidates known menu-extra owners while

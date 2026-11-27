@@ -388,6 +388,7 @@ enum IconCapturer {
         var backgrounds = Array(repeating: SIMD3<Double>.zero, count: pixelCount)
         var colours = Array(repeating: SIMD3<Double>.zero, count: pixelCount)
         var neutralFits = Array(repeating: MatteFit.empty, count: pixelCount)
+        var backdropDistances = Array(repeating: UInt8.zero, count: pixelCount)
         for y in 0..<height {
             for x in 0..<width {
                 let index = y * width + x
@@ -400,7 +401,8 @@ enum IconCapturer {
                 neutralFits[index] = neutralMatteFit(sample: sample, background: background)
                 let difference = sample - background
                 let distance = max(abs(difference.x), abs(difference.y), abs(difference.z))
-                alphaValues[index] = templateAlpha(forColorDistance: Int(distance))
+                backdropDistances[index] = UInt8(clamping: Int(distance))
+                alphaValues[index] = templateAlpha(forColorDistance: Int(backdropDistances[index]))
             }
         }
 
@@ -430,8 +432,22 @@ enum IconCapturer {
             colours: colours, neutralFits: neutralFits, alpha: alphaValues,
             pixelWidth: width, pixelHeight: height
         ) : []
+        let colourInterior = preserveColour ? opaqueColourInterior(
+            support: alphaValues,
+            backdropDistances: backdropDistances,
+            pixelWidth: width,
+            pixelHeight: height,
+            edgeInset: max(1, Int((CGFloat(height) / max(1, logicalSize.height)).rounded(.up)))
+        ) : []
         for index in alphaValues.indices {
             let offset = index * 4
+            if preserveColour, colourInterior[index], backdropDistances[index] >= 7 {
+                // Close-coloured artwork can look like a faint matte even
+                // deep inside an opaque icon. Retain the captured colour
+                // there, while pixels matching the backdrop still form holes.
+                alphaValues[index] = pixels[offset + 3]
+                continue
+            }
             guard alphaValues[index] >= 24 else {
                 alphaValues[index] = 0
                 for channel in 0..<4 { pixels[offset + channel] = 0 }
@@ -528,6 +544,71 @@ enum IconCapturer {
         let coverage: Double
         let residual: Double
         static let empty = MatteFit(foreground: .zero, coverage: 0, residual: 0)
+    }
+
+    /// Flood-fill the background connected to the capture border. Interior
+    /// brushwork can have nearly the same colour as the background, so it
+    /// cannot define an exterior edge merely by having weak pixel support.
+    /// Keep one logical point around the exterior and confirmed holes for
+    /// antialias recovery.
+    nonisolated private static func opaqueColourInterior(
+        support: [UInt8],
+        backdropDistances: [UInt8],
+        pixelWidth width: Int,
+        pixelHeight height: Int,
+        edgeInset: Int
+    ) -> [Bool] {
+        var exterior = Array(repeating: false, count: support.count)
+        var pending: [Int] = []
+        func enqueue(_ index: Int) {
+            guard !exterior[index], support[index] < 24 else { return }
+            exterior[index] = true
+            pending.append(index)
+        }
+        for x in 0..<width {
+            enqueue(x)
+            enqueue((height - 1) * width + x)
+        }
+        for y in 0..<height {
+            enqueue(y * width)
+            enqueue(y * width + width - 1)
+        }
+        while let index = pending.popLast() {
+            let x = index % width
+            let y = index / width
+            if x > 0 { enqueue(index - 1) }
+            if x + 1 < width { enqueue(index + 1) }
+            if y > 0 { enqueue(index - width) }
+            if y + 1 < height { enqueue(index + width) }
+        }
+
+        var interior = Array(repeating: false, count: support.count)
+        guard width > 2 * edgeInset, height > 2 * edgeInset else { return interior }
+        // A compact patch matching the backdrop is evidence of a transparent
+        // cutout. A single near-match may simply be part of the original art.
+        for y in 0..<(height - 1) {
+            for x in 0..<(width - 1) {
+                let index = y * width + x
+                let nextRow = index + width
+                if backdropDistances[index] <= 3, backdropDistances[index + 1] <= 3,
+                   backdropDistances[nextRow] <= 3, backdropDistances[nextRow + 1] <= 3 {
+                    exterior[index] = true
+                    exterior[index + 1] = true
+                    exterior[nextRow] = true
+                    exterior[nextRow + 1] = true
+                }
+            }
+        }
+        for y in edgeInset..<(height - edgeInset) {
+            for x in edgeInset..<(width - edgeInset) {
+                interior[y * width + x] = (y - edgeInset...y + edgeInset).allSatisfy { row in
+                    (x - edgeInset...x + edgeInset).allSatisfy { column in
+                        !exterior[row * width + column]
+                    }
+                }
+            }
+        }
+        return interior
     }
 
     nonisolated private static func colourMean(_ colour: SIMD3<Double>) -> Double {
