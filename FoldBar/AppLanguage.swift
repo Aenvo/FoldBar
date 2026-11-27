@@ -71,6 +71,7 @@ enum L10n {
         case settings
         case settingsHelp
         case keepVisibleDrop
+        case preparingImport
         case collectRelease
         case collectDrop
         case collectTooltip

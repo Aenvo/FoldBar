@@ -119,6 +119,41 @@ struct InventoryRefreshPolicyTests {
         #expect(forced.applications == [ordinary])
     }
 
+    @Test("Import revalidation skips unknown processes and owners from an earlier launch")
+    func importRevalidationSelectsLiveKnownOwners() {
+        let oldOwner = app(1)
+        let relaunched = app(1, launchedAt: 2)
+        let owner = app(2)
+        let unknown = app(3)
+        let host = app(4, "com.apple.MenuBarAgent")
+        var policy = MenuBarInventoryRefreshPolicy()
+        let initial = policy.selection(runningApplications: [oldOwner, owner, host], now: 0)
+        complete(initial, policy: &policy, withMenuExtras: [oldOwner, owner])
+
+        #expect(policy.importRevalidationApplications(among: [relaunched, owner, unknown, host])
+            == [owner, host])
+    }
+
+    @Test("Panel discovery retains new processes and due full sweeps")
+    func panelDiscoveryDoesNotRescanKnownOwnersBetweenSweeps() {
+        let owner = app(1)
+        let late = app(2)
+        let host = app(3, "com.apple.MenuBarAgent")
+        var policy = MenuBarInventoryRefreshPolicy()
+        let initial = policy.selection(runningApplications: [owner, host], now: 0)
+        complete(initial, policy: &policy, withMenuExtras: [owner])
+        let discovery = policy.selection(
+            runningApplications: [owner, late, host], now: 5, discoveryOnly: true
+        )
+        #expect(discovery.applications == [late])
+
+        let fallback = policy.selection(
+            runningApplications: [owner, late, host], now: 30, discoveryOnly: true
+        )
+        #expect(fallback.isFullSweep)
+        #expect(fallback.applications == [owner, late, host])
+    }
+
     @Test("Reused PIDs and exited processes cannot inherit cached snapshots or owner status")
     func processGenerationInvalidatesCache() {
         let exited = app(1)

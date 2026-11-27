@@ -172,6 +172,7 @@ final class ExternalDragPreviewPanel {
 
 @MainActor
 private final class OverflowDragState: ObservableObject {
+    @Published var isPreparingImport = false
     @Published private(set) var isDraggingItem = false
     @Published private(set) var isDraggingExternalItem = false
     @Published private(set) var isExternalItemInsidePanel = false
@@ -389,6 +390,11 @@ final class OverflowPanel {
             ),
             atQuartzPoint: point
         )
+    }
+
+    func setPreparingImport(_ isPreparing: Bool) {
+        guard let dragState, dragState.isPreparingImport != isPreparing else { return }
+        dragState.isPreparingImport = isPreparing
     }
 
     func updateExternalDrag(atQuartzPoint point: CGPoint, isInsidePanel: Bool) {
@@ -696,6 +702,9 @@ private struct OverflowPanelView: View {
 
     private var dropZoneTitle: String {
         guard dragState.isDraggingExternalItem else {
+            if dragState.isPreparingImport, !dragState.isDraggingItem, !isPromoteTargeted {
+                return L10n.text(.preparingImport)
+            }
             return L10n.text(.keepVisibleDrop)
         }
         return dragState.isExternalItemInsidePanel

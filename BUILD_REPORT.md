@@ -1,5 +1,47 @@
 # FoldBar build report
 
+## Menu-bar drag readiness — 2026-11-28
+
+- On macOS 27, opening the panel revalidates known menu-extra owners while
+  broader discovery runs separately. The event tap accepts fresh, visible
+  frames for 1.5 seconds from the start of each revalidation. The drop zone
+  shows a preparing state until an import candidate is ready or discovery
+  resolves the initial inventory.
+- A drop verifies all running instances and visible extras of the dragged
+  bundle, then rechecks their identities and frames after capture. For an
+  ordinary click from the real menu bar, the replay checks the current AX
+  element at the original point before forwarding the click.
+- On the notch-equipped development Mac running macOS 27.2 (`26B123`) and
+  Xcode 27.2 (`27B52`), **154 Swift Testing tests in 15 suites passed**,
+  including four regressions for candidate selection and expiry. Release built
+  without Swift source warnings. The existing AppIntents metadata warning
+  remains. XcodeGen reproduced the checked-in project and `git diff --check`
+  passed.
+- The local Release executable contains arm64 and x86_64. Strict signature
+  verification passed, and the designated requirement matches the original
+  installed build. The signed development build runs from
+  `/Applications/FoldBar.app` with the same bundle identifier, team, version
+  and build number. Its executable SHA-256 is
+  `e0ca9ec987d80d4fb63d7303feaa4ba3c94ec8d3f5a067d92cc409f6eb0458b6`.
+- On the final installed build, 20 warm panel reopens reached the first valid
+  import inventory in **54–108 ms**, with **106 ms P95** (nearest rank).
+  Two controlled first opens after relaunch reached it in **47 ms** and
+  **55 ms** after the tap was armed. A third restart exceeded the 32-second
+  observation window for automatic startup collapse. These timings start
+  after the panel opens and exclude startup menu-bar stabilization.
+- With direct drag enabled, an actual MuseLink drag to the panel added its
+  bundle and showed its proxy. Clicking the proxy opened the native MuseLink
+  window, and FoldBar reapplied the managed set after temporary visibility.
+  Dragging the proxy to Keep Visible restored the real icon. A cancelled drag
+  left the icon visible. A separate ordinary click kept MuseLink closed during
+  the press and opened its window on release. The persisted managed array
+  matched its pre-test value.
+- This round exercised the existing installation with its Accessibility and
+  Screen Recording grants. Fresh permissions, the other display layouts,
+  multiple extras from one app, and macOS 14–26 interactive acceptance remain
+  pending. The v0.2.1 downloadable archive continues to represent the
+  November 8 release build.
+
 ## Public repository verification — 2026-11-09
 
 - Made the repository public after publishing the bilingual installation guide.

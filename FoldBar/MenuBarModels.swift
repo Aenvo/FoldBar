@@ -4,6 +4,19 @@ struct MenuBarAccessibilityIdentity: Equatable, Hashable, Sendable {
     let processIdentifier: pid_t
     let bundleIdentifier: String
     let ordinal: Int
+    let launchDate: Date?
+
+    init(
+        processIdentifier: pid_t,
+        bundleIdentifier: String,
+        ordinal: Int,
+        launchDate: Date? = nil
+    ) {
+        self.processIdentifier = processIdentifier
+        self.bundleIdentifier = bundleIdentifier
+        self.ordinal = ordinal
+        self.launchDate = launchDate
+    }
 }
 
 struct MenuBarItemWindow: Identifiable, Equatable, Sendable {

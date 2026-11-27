@@ -63,6 +63,30 @@ struct MenuBarImportGestureTests {
     private static let start = CGPoint(x: 1212, y: 16)
     private static let outside = CGPoint(x: 900, y: 100)
 
+    @Test("Expired frames pass through until replaced by a verified scan")
+    func expiredCandidatesDoNotClaimNewPress() {
+        let gesture = Gesture()
+        gesture.monitor.updateCandidates([Self.candidate], validUntil: .now)
+        #expect(gesture.monitor.currentCandidates.isEmpty)
+        #expect(!gesture.send(.leftMouseDown))
+        gesture.monitor.updateCandidates([Self.candidate], validUntil: .now.advanced(by: .seconds(10)))
+        #expect(gesture.send(.leftMouseDown))
+        #expect(gesture.send(.leftMouseUp))
+        #expect(gesture.recorder.callbacks == [.click(Self.candidate.id, Self.start)])
+    }
+
+    @Test("Candidate expiry does not leak a release already claimed by FoldBar")
+    func claimedGestureFinishesAfterInventoryExpires() {
+        let gesture = Gesture()
+        #expect(gesture.send(.leftMouseDown, flags: .maskCommand))
+        gesture.monitor.updateCandidates([Self.candidate], validUntil: .now)
+        #expect(gesture.send(.leftMouseUp, at: Self.outside))
+        #expect(gesture.recorder.callbacks == [
+            .begin(Self.candidate.id, Self.start),
+            .end(Self.candidate.id, Self.outside, nil)
+        ])
+    }
+
     @Test("Holding a direct mouse-down does not activate its item")
     func heldDirectMouseDown() {
         let gesture = Gesture()

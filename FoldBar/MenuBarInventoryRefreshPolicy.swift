@@ -24,6 +24,15 @@ struct MenuBarInventoryRefreshPolicy {
     private var lastFullSweep: TimeInterval?
     private(set) var runningApplications: Set<Application> = []
 
+    func importRevalidationApplications(
+        among applications: Set<Application>
+    ) -> Set<Application> {
+        applications.filter {
+            $0.bundleIdentifier == "com.apple.MenuBarAgent"
+                || knownMenuExtraApplications.contains($0)
+        }
+    }
+
     init(
         discoveryGrace: TimeInterval = 30,
         fullSweepInterval: TimeInterval = 30
@@ -37,7 +46,8 @@ struct MenuBarInventoryRefreshPolicy {
     mutating func selection(
         runningApplications applications: [Application],
         now: TimeInterval,
-        force: Bool = false
+        force: Bool = false,
+        discoveryOnly: Bool = false
     ) -> Selection {
         runningApplications = Set(applications)
         firstObservedAt = firstObservedAt.filter {
@@ -50,11 +60,11 @@ struct MenuBarInventoryRefreshPolicy {
         let isFullSweep = force || lastFullSweep.map {
             now - $0 >= fullSweepInterval
         } ?? true
+        let known = importRevalidationApplications(among: runningApplications)
         let selected = runningApplications.filter { application in
-            isFullSweep
-                || application.bundleIdentifier == "com.apple.MenuBarAgent"
-                || knownMenuExtraApplications.contains(application)
-                || now - (firstObservedAt[application] ?? now) < discoveryGrace
+            if isFullSweep { return true }
+            if known.contains(application) { return !discoveryOnly }
+            return now - (firstObservedAt[application] ?? now) < discoveryGrace
         }
         return Selection(
             applications: selected,

@@ -40,6 +40,7 @@ final class MenuBarCommandDragMonitor {
     private var eventTap: CFMachPort?
     private var runLoopSource: CFRunLoopSource?
     private var candidates: [MenuBarItemWindow] = []
+    private var candidatesValidUntil: ContinuousClock.Instant?
     private var panelTargetFrame = CGRect.zero
     private var toggleTargetFrame = CGRect.zero
     private var pendingDirectDrag: PendingDirectDrag?
@@ -65,6 +66,13 @@ final class MenuBarCommandDragMonitor {
     }
 
     var isRunning: Bool { eventTap != nil }
+
+    var currentCandidates: [MenuBarItemWindow] {
+        if let candidatesValidUntil, ContinuousClock.Instant.now >= candidatesValidUntil {
+            return []
+        }
+        return candidates
+    }
 
     func start(
         candidates: [MenuBarItemWindow],
@@ -113,8 +121,12 @@ final class MenuBarCommandDragMonitor {
         return true
     }
 
-    func updateCandidates(_ candidates: [MenuBarItemWindow]) {
+    func updateCandidates(
+        _ candidates: [MenuBarItemWindow],
+        validUntil: ContinuousClock.Instant? = nil
+    ) {
         self.candidates = candidates
+        candidatesValidUntil = validUntil
     }
 
     func stop() {
@@ -123,6 +135,7 @@ final class MenuBarCommandDragMonitor {
         consumesUntilMouseUp = false
         lastGesturePoint = .zero
         candidates = []
+        candidatesValidUntil = nil
         panelTargetFrame = .zero
         toggleTargetFrame = .zero
         if let runLoopSource {
@@ -273,6 +286,7 @@ final class MenuBarCommandDragMonitor {
 
         switch type {
         case .leftMouseDown:
+            let candidates = currentCandidates
             guard let source = Self.sourceWindow(at: point, among: candidates) else {
                 return false
             }

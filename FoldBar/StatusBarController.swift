@@ -18,6 +18,7 @@ final class StatusBarController {
     private static let promotionConfirmationPolls = 3
     private static let activationPresentationPolls = 60
     private static let privateActivationSettleMilliseconds = 200
+    private static let importCandidateLifetime = Duration.milliseconds(1_500)
     private static let toggleAutosaveName = "foldbar_toggle"
     private static let separatorAutosaveName = "foldbar_separator"
     private static let promotionLogger = Logger(
@@ -41,6 +42,7 @@ final class StatusBarController {
     private var autoCollapseMonitor: Any?
     private var cacheCaptureTask: Task<Void, Never>?
     private var importCandidateRefreshTask: Task<Void, Never>?
+    private var importDiscoveryTask: Task<Void, Never>?
     private var importPreviewPrefetchTask: Task<Void, Never>?
     private var externalDragCaptureTask: Task<Void, Never>?
     private var activationTask: Task<Void, Never>?
@@ -58,6 +60,7 @@ final class StatusBarController {
     private var knownManagedWindowIDs: Set<CGWindowID> = []
     private var managedBundleIdentifiers = ManagedMenuBarBundles.load()
     private var isImportTargetingToggle = false
+    private var didFinishInitialImportDiscovery = false
     private var preparingCollapse = false
     private var permissionFlowActive = false
     private(set) var isCollapsed = false
@@ -534,7 +537,7 @@ final class StatusBarController {
         let shown = expandedMenuBarPanel.show(
             items: items,
             beside: anchor,
-            avoiding: currentImportCandidates(),
+            avoiding: legacyImportCandidates(),
             onClick: { [weak self] item in self?.activate(item) },
             onDismiss: { [weak self] in self?.updateToggleIcon() }
         )
@@ -1196,11 +1199,10 @@ final class StatusBarController {
             fromAppKit: toggleFrame,
             mainDisplayBounds: mainDisplayBounds
         )
-        // A private empty collection can remain idle without an AX scan for
-        // hours. Never publish those old coordinates to the input tap. The
-        // first explicit panel refresh below supplies its allowed candidates.
-        let candidates = MenuBarItemScanner.usesAccessibilityBackend
-            ? [] : currentImportCandidates()
+        let usesAccessibility = MenuBarItemScanner.usesAccessibilityBackend
+        // The shared inventory identifies owners to revalidate. Its cached
+        // coordinates are never used to claim a new macOS 27 gesture.
+        let candidates = usesAccessibility ? [] : legacyImportCandidates()
         guard menuBarImportMonitor.start(
             candidates: candidates,
             panelTargetFrame: panelTargetFrame,
@@ -1209,32 +1211,61 @@ final class StatusBarController {
             Self.importLogger.error("menu-bar import monitor could not start")
             return
         }
+        let startedAt = ProcessInfo.processInfo.systemUptime
         Self.importLogger.notice(
             "menu-bar import armed candidates=\(candidates.count, privacy: .public) cachedBundles=\(self.cachedPrivateBundleIdentifiers.count, privacy: .public) persistedBundles=\(self.managedBundleIdentifiers.count, privacy: .public)"
         )
         prefetchImportPreviewImages(for: candidates)
 
-        importCandidateRefreshTask = Task { @MainActor [weak self] in
-            if MenuBarItemScanner.usesAccessibilityBackend {
-                await MenuBarItemScanner.refreshStatusWindows(force: true)
-                guard let self, !Task.isCancelled, self.panel.isVisible,
-                      self.menuBarImportMonitor.isRunning else { return }
-                let candidates = self.currentImportCandidates()
-                self.menuBarImportMonitor.updateCandidates(candidates)
-                self.prefetchImportPreviewImages(for: candidates)
+        if usesAccessibility {
+            panel.setPreparingImport(true)
+            importDiscoveryTask = Task { @MainActor [weak self] in
+                await MenuBarItemScanner.refreshStatusWindows(force: true, discoveryOnly: true)
+                guard let self, !Task.isCancelled else { return }
+                self.didFinishInitialImportDiscovery = true
+                while self.panel.isVisible {
+                    guard (try? await Task.sleep(
+                        for: .milliseconds(MenuBarPollingPolicy.panelIntervalMilliseconds)
+                    )) != nil, self.panel.isVisible else { return }
+                    await MenuBarItemScanner.refreshStatusWindows(discoveryOnly: true)
+                    if Task.isCancelled { return }
+                }
             }
+        }
+
+        importCandidateRefreshTask = Task { @MainActor [weak self] in
+            var loggedFirstReady = false
             while let self, self.panel.isVisible, self.menuBarImportMonitor.isRunning {
+                if usesAccessibility {
+                    let inventory = await MenuBarAccessibility.revalidateKnownImportItems()
+                    guard !Task.isCancelled, self.panel.isVisible,
+                          self.menuBarImportMonitor.isRunning else { return }
+                    let validUntil = inventory?.observedAt.advanced(by: Self.importCandidateLifetime)
+                    let candidates: [MenuBarItemWindow] = inventory.flatMap { inventory in
+                        guard let validUntil, ContinuousClock.Instant.now < validUntil else { return nil }
+                        return self.privateImportCandidates(from: inventory)
+                    } ?? []
+                    self.menuBarImportMonitor.updateCandidates(candidates, validUntil: validUntil)
+                    if !candidates.isEmpty || self.didFinishInitialImportDiscovery {
+                        self.panel.setPreparingImport(false)
+                    }
+                    if !loggedFirstReady, !candidates.isEmpty {
+                        loggedFirstReady = true
+                        let elapsed = Int((ProcessInfo.processInfo.systemUptime - startedAt) * 1_000)
+                        Self.importLogger.notice(
+                            "menu-bar import ready candidates=\(candidates.count, privacy: .public) elapsedMs=\(elapsed, privacy: .public)"
+                        )
+                    }
+                    self.prefetchImportPreviewImages(for: candidates)
+                }
                 guard (try? await Task.sleep(
                     for: .milliseconds(MenuBarPollingPolicy.panelIntervalMilliseconds)
                 )) != nil else { return }
-                guard self.panel.isVisible else { return }
-                await MenuBarItemScanner.refreshStatusWindows()
-                guard !Task.isCancelled,
-                      self.panel.isVisible,
-                      self.menuBarImportMonitor.isRunning else { return }
-                let candidates = self.currentImportCandidates()
-                self.menuBarImportMonitor.updateCandidates(candidates)
-                self.prefetchImportPreviewImages(for: candidates)
+                if !usesAccessibility, self.panel.isVisible, self.menuBarImportMonitor.isRunning {
+                    let candidates = self.legacyImportCandidates()
+                    self.menuBarImportMonitor.updateCandidates(candidates)
+                    self.prefetchImportPreviewImages(for: candidates)
+                }
             }
         }
     }
@@ -1242,6 +1273,9 @@ final class StatusBarController {
     private func disarmMenuBarImport() {
         importCandidateRefreshTask?.cancel()
         importCandidateRefreshTask = nil
+        importDiscoveryTask?.cancel()
+        importDiscoveryTask = nil
+        didFinishInitialImportDiscovery = false
         importPreviewPrefetchTask?.cancel()
         importPreviewPrefetchTask = nil
         externalDragCaptureTask?.cancel()
@@ -1276,14 +1310,34 @@ final class StatusBarController {
             self.importPreviewCache.merge(
                 images,
                 for: request,
-                candidateIDs: Set(self.currentImportCandidates().map(\.id)),
+                candidateIDs: Set(self.menuBarImportMonitor.currentCandidates.map(\.id)),
                 activeDragItemID: self.externalDragItemID
             )
             self.importPreviewPrefetchTask = nil
         }
     }
 
-    private func currentImportCandidates() -> [MenuBarItemWindow] {
+    private func legacyImportCandidates() -> [MenuBarItemWindow] {
+        guard let separatorFrame = separatorItem.button?.window?.frame else { return [] }
+        return filterImportCandidates(MenuBarItemScanner.statusWindows().filter {
+            Self.isOnVisibleSide($0.frame, separatorFrame: separatorFrame)
+        })
+    }
+
+    private func privateImportCandidates(
+        from inventory: MenuBarAccessibility.ImportInventory
+    ) -> [MenuBarItemWindow] {
+        // Persisted bundles with no usable capture still appear in the real
+        // menu bar and must remain eligible for import.
+        filterImportCandidates(Self.privateImportCandidates(
+            among: inventory.snapshots.map { MenuBarItemScanner.statusWindow(from: $0) },
+            hiddenBundleIdentifiers: cachedPrivateBundleIdentifiers,
+            visibleSegments: Self.activeVisibleMenuBarSegments(),
+            overflowFrame: inventory.overflowFrame
+        ))
+    }
+
+    private func filterImportCandidates(_ candidates: [MenuBarItemWindow]) -> [MenuBarItemWindow] {
         guard isCollapsed else { return [] }
         let ownWindows = [
             toggleItem.button?.window,
@@ -1291,26 +1345,6 @@ final class StatusBarController {
         ].compactMap { $0 }
         let ownWindowIDs = Self.validWindowIDs(ownWindows.map(\.windowNumber))
         let ownWindowFrames = ownWindows.map(\.frame)
-
-        let candidates: [MenuBarItemWindow]
-        if MenuBarItemScanner.usesAccessibilityBackend {
-            // Failed captures leave persisted bundles visible. They must remain
-            // importable: only bundles represented by the active panel cache
-            // are already hidden by FoldBar.
-            candidates = Self.privateImportCandidates(
-                among: MenuBarItemScanner.statusWindows(),
-                hiddenBundleIdentifiers: cachedPrivateBundleIdentifiers,
-                visibleSegments: Self.activeVisibleMenuBarSegments(),
-                overflowFrame: MenuBarItemScanner.systemOverflowFrame()
-            )
-        } else {
-            guard let separatorFrame = separatorItem.button?.window?.frame else {
-                return []
-            }
-            candidates = MenuBarItemScanner.statusWindows().filter {
-                Self.isOnVisibleSide($0.frame, separatorFrame: separatorFrame)
-            }
-        }
 
         return candidates.filter { window in
             window.bundleIdentifier != Bundle.main.bundleIdentifier
@@ -1328,7 +1362,8 @@ final class StatusBarController {
         overflowFrame: CGRect?
     ) -> [MenuBarItemWindow] {
         windows.filter { window in
-            !hiddenBundleIdentifiers.contains(window.bundleIdentifier)
+            !window.bundleIdentifier.isEmpty
+                && !hiddenBundleIdentifiers.contains(window.bundleIdentifier)
                 && isSafePrivateCaptureFrame(
                     window.frame,
                     visibleSegments: visibleSegments,
@@ -1342,7 +1377,7 @@ final class StatusBarController {
               let cgEvent = event.cgEvent else { return false }
         return MenuBarCommandDragMonitor.acceptsImportMouseDown(
             at: cgEvent.location,
-            among: currentImportCandidates(),
+            among: menuBarImportMonitor.currentCandidates,
             flags: cgEvent.flags,
             allowsDirectDrag: UserDefaults.standard.bool(
                 forKey: MenuBarDragSettings.directDragDefaultsKey
@@ -1436,15 +1471,21 @@ final class StatusBarController {
             guard self.isCollapsed,
                   let frame,
                   Self.isInMenuBarStrip(frame),
-                  self.isCurrentlyVisibleMenuBarItem(frame),
                   frame.insetBy(dx: -2, dy: -2).contains(point)
             else { return }
 
             if let identity = item.accessibilityIdentity {
-                guard MenuBarAccessibility.matchesCurrentItem(
+                // A visible extra can sit to the left of the system overflow
+                // button, and a parked extra can retain an in-strip AX frame.
+                // Check the item actually under the pointer before replaying.
+                guard Self.isInVisibleMenuBarSegment(
+                    frame,
+                    segments: Self.activeVisibleMenuBarSegments()
+                ), MenuBarAccessibility.matchesCurrentItem(
                     identity,
                     expectedLabel: item.windowName,
-                    expectedFrame: frame
+                    expectedFrame: frame,
+                    at: point
                 ) else {
                     self.showAlert(
                         title: L10n.text(.identityChangedTitle),
@@ -1452,6 +1493,8 @@ final class StatusBarController {
                     )
                     return
                 }
+            } else if !self.isCurrentlyVisibleMenuBarItem(frame) {
+                return
             }
             // Hosted menu extras may acknowledge AXPress without opening their
             // UI. Use the same validated primary-click path as proxy activation.
@@ -1459,6 +1502,7 @@ final class StatusBarController {
                 at: point,
                 eventUserData: MenuBarCommandDragMonitor.syntheticClickEventMarker
             )
+            Self.importLogger.notice("external click replay dispatched item=\(item.id, privacy: .public)")
         }
     }
 
@@ -1599,27 +1643,10 @@ final class StatusBarController {
         promotionTask = Task { @MainActor [weak self] in
             guard let self else { return }
             defer { self.promotionTask = nil }
-            // The open-panel monitor already owns a fresh full inventory. Only
-            // re-resolve the dragged AX identity here; another all-application
-            // scan made a simple drop take several seconds on busy systems.
-            let refreshedDraggedItem = MenuBarItemScanner.refreshStatusWindow(item)
-            var sameBundleItems = MenuBarItemScanner.statusWindows().filter {
-                $0.bundleIdentifier == bundleIdentifier
-            }
-            if let refreshedDraggedItem,
-               let index = sameBundleItems.firstIndex(where: {
-                   $0.accessibilityIdentity == item.accessibilityIdentity
-               }) {
-                sameBundleItems[index] = refreshedDraggedItem
-            }
-            let liveItems = MenuBarItemScanner.panelDisplayOrder(sameBundleItems)
-            guard refreshedDraggedItem != nil,
-                  !liveItems.isEmpty,
-                  Self.capturablePrivateItems(liveItems).count == liveItems.count,
-                  liveItems.contains(where: {
-                      $0.accessibilityIdentity == item.accessibilityIdentity
-                          || $0.windowName == item.windowName
-                  }) else {
+            // The fast path can accept a drag before discovery finishes.
+            // Revalidate every extra in the dragged bundle before hiding it.
+            guard let liveItems = await self.livePrivateImportItems(matching: item) else {
+                guard !Task.isCancelled else { return }
                 self.showAlert(
                     title: L10n.text(.identityChangedTitle),
                     message: L10n.text(.importIdentityChanged)
@@ -1627,24 +1654,29 @@ final class StatusBarController {
                 return
             }
 
+            let matchingPreview = liveItems.contains {
+                $0.accessibilityIdentity == item.accessibilityIdentity
+                    && $0.frame.size == item.frame.size
+                    && $0.windowName == item.windowName
+            } ? previewImage : nil
             var captured: [CapturedItem]
-            if liveItems.count == 1, let previewImage {
+            if liveItems.count == 1, let matchingPreview {
                 captured = [CapturedItem(
                     window: liveItems[0],
-                    image: previewImage,
+                    image: matchingPreview,
                     hoverText: liveItems[0].displayName,
                     ownerProcessIdentifier: liveItems[0].ownerProcessIdentifier
                 )]
             } else {
                 captured = await IconCapturer.capture(liveItems)
-                if let previewImage,
+                if let matchingPreview,
                    let index = captured.firstIndex(where: {
                        $0.window.accessibilityIdentity == item.accessibilityIdentity
                    }) {
                     let window = captured[index].window
                     captured[index] = CapturedItem(
                         window: window,
-                        image: previewImage,
+                        image: matchingPreview,
                         hoverText: window.displayName,
                         ownerProcessIdentifier: window.ownerProcessIdentifier
                     )
@@ -1656,6 +1688,19 @@ final class StatusBarController {
                 self.showAlert(
                     title: L10n.text(.captureUnavailableTitle),
                     message: L10n.text(.captureUnavailableMessage)
+                )
+                return
+            }
+
+            guard let verifiedItems = await self.livePrivateImportItems(matching: item),
+                  zip(liveItems, verifiedItems).allSatisfy({ captured, verified in
+                      captured.accessibilityIdentity == verified.accessibilityIdentity
+                          && captured.frame == verified.frame
+                  }), liveItems.count == verifiedItems.count else {
+                guard !Task.isCancelled else { return }
+                self.showAlert(
+                    title: L10n.text(.identityChangedTitle),
+                    message: L10n.text(.importIdentityChanged)
                 )
                 return
             }
@@ -1689,6 +1734,28 @@ final class StatusBarController {
                 knownManagedWindowIDs: Set(self.cachedItems.map(\.id))
             )
         }
+    }
+
+    private func livePrivateImportItems(matching item: MenuBarItemWindow) async -> [MenuBarItemWindow]? {
+        guard let identity = item.accessibilityIdentity,
+              let inventory = await MenuBarAccessibility.revalidateImportBundle(item.bundleIdentifier)
+        else { return nil }
+        let liveItems = MenuBarItemScanner.panelDisplayOrder(
+            inventory.snapshots.filter {
+                $0.identity.bundleIdentifier == item.bundleIdentifier
+            }.map { MenuBarItemScanner.statusWindow(from: $0) }
+        )
+        let visibleSegments = Self.activeVisibleMenuBarSegments()
+        guard let source = liveItems.first(where: { $0.accessibilityIdentity == identity }),
+              liveItems.count == 1 || source.windowName == item.windowName,
+              liveItems.allSatisfy({
+                  Self.isSafePrivateCaptureFrame(
+                      $0.frame,
+                      visibleSegments: visibleSegments,
+                      overflowFrame: inventory.overflowFrame
+                  )
+              }) else { return nil }
+        return liveItems
     }
 
     // MARK: - Event safety

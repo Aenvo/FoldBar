@@ -24,7 +24,14 @@ enum MenuBarAccessibility {
         let label: String
     }
 
+    struct ImportInventory: Sendable {
+        let snapshots: [Snapshot]
+        let overflowFrame: CGRect?
+        let observedAt: ContinuousClock.Instant
+    }
+
     private typealias Application = MenuBarInventoryRefreshPolicy.Application
+    private static let menuBarAgent = "com.apple.MenuBarAgent"
 
     private struct RunningApplicationIdentity: Sendable {
         let generation: Application
@@ -73,6 +80,73 @@ enum MenuBarAccessibility {
         cachedSystemOverflowFrame
     }
 
+    /// The input tap needs current coordinates even while a shared full scan
+    /// is in progress. This scan only reads known owners and never publishes
+    /// into the shared inventory.
+    @MainActor
+    static func revalidateKnownImportItems() async -> ImportInventory? {
+        await revalidateImportInventory(bundleIdentifier: nil)
+    }
+
+    /// A drop changes membership for the whole bundle. Scan all its running
+    /// instances again, including extras that the panel has yet to discover.
+    @MainActor
+    static func revalidateImportBundle(_ bundleIdentifier: String) async -> ImportInventory? {
+        guard !bundleIdentifier.isEmpty else { return nil }
+        return await revalidateImportInventory(bundleIdentifier: bundleIdentifier)
+    }
+
+    @MainActor
+    private static func revalidateImportInventory(
+        bundleIdentifier: String?
+    ) async -> ImportInventory? {
+        guard AXIsProcessTrusted(), !Task.isCancelled else { return nil }
+        let running = runningApplications()
+        let live = Set(running.map(\.generation))
+        let selected = if let bundleIdentifier {
+            live.filter {
+                $0.bundleIdentifier == bundleIdentifier || $0.bundleIdentifier == menuBarAgent
+            }
+        } else {
+            refreshPolicy.importRevalidationApplications(among: live)
+                .union(cachedInventory.compactMap { generation, snapshots in
+                    !snapshots.isEmpty && live.contains(generation) ? generation : nil
+                })
+        }
+        let applications = running.filter { selected.contains($0.generation) }
+        let ids = Dictionary(uniqueKeysWithValues: cachedSnapshots.map { ($0.identity, $0.id) })
+        let observedAt = ContinuousClock.Instant.now
+        let task = Task.detached(priority: .userInitiated) {
+            scan(
+                applications: applications,
+                reservedIDs: Set(ids.values),
+                preferredIDs: ids,
+                completeBundle: bundleIdentifier
+            )
+        }
+        let result = await withTaskCancellationHandler {
+            await task.value
+        } onCancel: {
+            task.cancel()
+        }
+        guard AXIsProcessTrusted(), !Task.isCancelled, !result.wasCancelled,
+              let host = result.systemOverflowApplication else { return nil }
+        let stillRunning = Set(runningApplications().map(\.generation))
+        guard stillRunning.contains(host) else { return nil }
+        if let bundleIdentifier {
+            let bundle = stillRunning.filter { $0.bundleIdentifier == bundleIdentifier }
+            let scanned = Set(result.inventory.keys.filter { $0.bundleIdentifier == bundleIdentifier })
+            guard !bundle.isEmpty, bundle == scanned else { return nil }
+        }
+        return ImportInventory(
+            snapshots: result.inventory
+                .filter { stillRunning.contains($0.key) }
+                .flatMap(\.value),
+            overflowFrame: result.systemOverflowFrame,
+            observedAt: observedAt
+        )
+    }
+
     /// Refreshes one known menu extra without walking every running
     /// application. Import verification calls this after MenuBarAgent has
     /// moved the item, where a full inventory scan would add several seconds
@@ -88,7 +162,8 @@ enum MenuBarAccessibility {
                   processIdentifier: identity.processIdentifier
               ),
               !application.isTerminated,
-              (application.bundleIdentifier ?? "") == identity.bundleIdentifier else {
+              (application.bundleIdentifier ?? "") == identity.bundleIdentifier,
+              application.launchDate == identity.launchDate else {
             return nil
         }
 
@@ -154,7 +229,7 @@ enum MenuBarAccessibility {
 
     @MainActor
     @discardableResult
-    static func refresh(force: Bool = false) async -> [Snapshot] {
+    static func refresh(force: Bool = false, discoveryOnly: Bool = false) async -> [Snapshot] {
         while true {
             guard AXIsProcessTrusted() else {
                 refreshTask?.task.cancel()
@@ -191,10 +266,15 @@ enum MenuBarAccessibility {
             let selection = refreshPolicy.selection(
                 runningApplications: applications.map(\.generation),
                 now: ProcessInfo.processInfo.systemUptime,
-                force: force
+                force: force,
+                discoveryOnly: discoveryOnly
             )
             let selected = applications.filter {
                 selection.applications.contains($0.generation)
+            }
+            if selected.isEmpty, !selection.isFullSweep {
+                lastRefresh = .now
+                return cachedSnapshots
             }
             let reservedIDs = Set(cachedInventory.filter {
                 !selection.applications.contains($0.key)
@@ -303,7 +383,9 @@ enum MenuBarAccessibility {
 
     private nonisolated static func scan(
         applications: [RunningApplicationIdentity],
-        reservedIDs: Set<CGWindowID>
+        reservedIDs: Set<CGWindowID>,
+        preferredIDs: [MenuBarAccessibilityIdentity: CGWindowID] = [:],
+        completeBundle: String? = nil
     ) -> ScanResult {
         var inventory: [Application: [Snapshot]] = [:]
         var usedIDs = reservedIDs
@@ -316,10 +398,19 @@ enum MenuBarAccessibility {
             let appElement = AXUIElementCreateApplication(
                 generation.processIdentifier
             )
-            let overflowFrame = generation.bundleIdentifier == "com.apple.MenuBarAgent"
+            let overflowFrame = generation.bundleIdentifier == menuBarAgent
                 ? nativeOverflowButtonFrame(in: appElement) : nil
+            let requiresAllExtras = generation.bundleIdentifier == completeBundle
+            let elements: [AXUIElement]
+            if requiresAllExtras {
+                guard let extras = menuExtras(in: appElement, requiresCompleteRead: true)
+                else { continue }
+                elements = extras
+            } else {
+                elements = menuExtras(in: appElement)
+            }
             var snapshots: [Snapshot] = []
-            for (ordinal, element) in menuExtras(in: appElement).enumerated() {
+            for (ordinal, element) in elements.enumerated() {
                 guard !Task.isCancelled else { break }
                 guard let frame = frame(of: element),
                       frame.width > 0,
@@ -327,13 +418,19 @@ enum MenuBarAccessibility {
                 let identity = MenuBarAccessibilityIdentity(
                     processIdentifier: generation.processIdentifier,
                     bundleIdentifier: generation.bundleIdentifier,
-                    ordinal: ordinal
+                    ordinal: ordinal,
+                    launchDate: generation.launchDate
                 )
-                var id = syntheticID(for: identity)
-                while usedIDs.contains(id) {
-                    id = 0x8000_0000 | ((id &+ 1) & 0x7fff_ffff)
+                var id: CGWindowID
+                if let preferred = preferredIDs[identity] {
+                    id = preferred
+                } else {
+                    id = syntheticID(for: identity)
+                    while usedIDs.contains(id) {
+                        id = 0x8000_0000 | ((id &+ 1) & 0x7fff_ffff)
+                    }
+                    usedIDs.insert(id)
                 }
-                usedIDs.insert(id)
                 snapshots.append(Snapshot(
                     identity: identity,
                     id: id,
@@ -348,8 +445,9 @@ enum MenuBarAccessibility {
                 ))
             }
             guard !Task.isCancelled else { break }
+            if requiresAllExtras, snapshots.count != elements.count { continue }
             inventory[generation] = snapshots
-            if generation.bundleIdentifier == "com.apple.MenuBarAgent" {
+            if generation.bundleIdentifier == menuBarAgent {
                 systemOverflowApplication = generation
                 systemOverflowFrame = overflowFrame
             }
@@ -392,13 +490,20 @@ enum MenuBarAccessibility {
     static func matchesCurrentItem(
         _ identity: MenuBarAccessibilityIdentity,
         expectedLabel: String,
-        expectedFrame: CGRect
+        expectedFrame: CGRect,
+        at point: CGPoint? = nil
     ) -> Bool {
-        resolvedElement(
+        guard let element = resolvedElement(
             for: identity,
             expectedLabel: expectedLabel,
             expectedFrame: expectedFrame
-        ) != nil
+        ) else { return false }
+        guard let point else { return true }
+        var hit: AXUIElement?
+        guard AXUIElementCopyElementAtPosition(
+            AXUIElementCreateSystemWide(), Float(point.x), Float(point.y), &hit
+        ) == .success, let hit else { return false }
+        return CFEqual(element, hit)
     }
 
     @MainActor
@@ -412,7 +517,8 @@ enum MenuBarAccessibility {
                   processIdentifier: identity.processIdentifier
               ),
               !application.isTerminated,
-              (application.bundleIdentifier ?? "") == identity.bundleIdentifier else {
+              (application.bundleIdentifier ?? "") == identity.bundleIdentifier,
+              application.launchDate == identity.launchDate else {
             return nil
         }
         let elements = menuExtras(
@@ -457,14 +563,27 @@ enum MenuBarAccessibility {
     private nonisolated static func menuExtras(
         in application: AXUIElement
     ) -> [AXUIElement] {
+        menuExtras(in: application, requiresCompleteRead: false) ?? []
+    }
+
+    private nonisolated static func menuExtras(
+        in application: AXUIElement,
+        requiresCompleteRead: Bool
+    ) -> [AXUIElement]? {
         var extras: [AXUIElement] = []
-        for child in children(of: application) {
-            guard !Task.isCancelled else { return [] }
+        guard let appChildren = attribute(application, kAXChildrenAttribute) as? [AXUIElement]
+        else { return nil }
+        for child in appChildren {
+            guard !Task.isCancelled else { return nil }
             guard stringAttribute(child, kAXRoleAttribute) == "AXMenuBar" else {
                 continue
             }
-            for element in children(of: child) {
-                guard !Task.isCancelled else { return [] }
+            guard let barChildren = attribute(child, kAXChildrenAttribute) as? [AXUIElement] else {
+                if requiresCompleteRead { return nil }
+                continue
+            }
+            for element in barChildren {
+                guard !Task.isCancelled else { return nil }
                 if stringAttribute(element, kAXSubroleAttribute) == "AXMenuExtra" {
                     extras.append(element)
                 }

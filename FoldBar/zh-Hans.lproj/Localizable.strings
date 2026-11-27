@@ -20,6 +20,7 @@
 "settings" = "设置";
 "settingsHelp" = "设置面板外观和菜单栏拖动方式";
 "keepVisibleDrop" = "拖到这里：在菜单栏中保持可见";
+"preparingImport" = "正在识别可拖动的图标…";
 "collectRelease" = "松手：收进 FoldBar";
 "collectDrop" = "拖进面板：收进 FoldBar";
 "collectTooltip" = "松手以收进 FoldBar";

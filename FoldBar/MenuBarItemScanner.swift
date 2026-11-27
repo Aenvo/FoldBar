@@ -23,9 +23,9 @@ enum MenuBarItemScanner {
     }
 
     @MainActor
-    static func refreshStatusWindows(force: Bool = false) async {
+    static func refreshStatusWindows(force: Bool = false, discoveryOnly: Bool = false) async {
         guard usesAccessibilityBackend else { return }
-        await MenuBarAccessibility.refresh(force: force)
+        await MenuBarAccessibility.refresh(force: force, discoveryOnly: discoveryOnly)
     }
 
     @MainActor
@@ -206,7 +206,11 @@ enum MenuBarItemScanner {
                   id: item.id,
                   expectedLabel: item.windowName
               ) else { return nil }
-        return MenuBarItemWindow(
+        return statusWindow(from: snapshot)
+    }
+
+    static func statusWindow(from snapshot: MenuBarAccessibility.Snapshot) -> MenuBarItemWindow {
+        MenuBarItemWindow(
             id: snapshot.id,
             frame: snapshot.frame,
             ownerName: snapshot.ownerName,
@@ -231,17 +235,7 @@ enum MenuBarItemScanner {
     @MainActor
     static func statusWindows() -> [MenuBarItemWindow] {
         if usesAccessibilityBackend {
-            return MenuBarAccessibility.snapshots().map { snapshot in
-                MenuBarItemWindow(
-                    id: snapshot.id,
-                    frame: snapshot.frame,
-                    ownerName: snapshot.ownerName,
-                    windowName: snapshot.label,
-                    accessibilityIdentity: snapshot.identity,
-                    ownerProcessIdentifier: snapshot.identity.processIdentifier,
-                    bundleIdentifier: snapshot.identity.bundleIdentifier
-                )
-            }
+            return MenuBarAccessibility.snapshots().map { statusWindow(from: $0) }
         }
 
         guard let list = CGWindowListCopyWindowInfo(.optionAll, kCGNullWindowID) as? [[String: Any]] else {

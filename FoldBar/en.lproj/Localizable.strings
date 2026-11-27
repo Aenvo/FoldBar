@@ -20,6 +20,7 @@
 "settings" = "Settings";
 "settingsHelp" = "Choose a language, panel appearance, and menu bar dragging behavior";
 "keepVisibleDrop" = "Drop here to keep in the menu bar";
+"preparingImport" = "Checking which icons can be dragged…";
 "collectRelease" = "Release to collect in FoldBar";
 "collectDrop" = "Drag into the panel to collect";
 "collectTooltip" = "Release to collect in FoldBar";

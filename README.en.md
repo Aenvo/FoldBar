@@ -52,7 +52,7 @@ Please check that these installation steps and validation limits suit you before
 | Change interface language | Settings › Language; the saved choice applies immediately without restarting |
 | Launch at login | Right-click the FoldBar arrow and toggle “Launch at Login” |
 
-“Drag menu bar icons directly” is off by default. Enable it to drag without ⌘ while the panel is open. On macOS 27, the panel first refreshes its menu-bar inventory before accepting imports.
+“Drag menu bar icons directly” is off by default. Enable it to drag without ⌘ while the panel is open. On macOS 27, a build from the current source checks known icons as soon as the panel opens and accepts them once verified. Newly discovered icons become available as the background scan finds them. The downloadable v0.2.1 package waits for the full scan before accepting imports.
 
 ### If macOS blocks the first launch
 
