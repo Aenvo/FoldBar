@@ -1,5 +1,35 @@
 # FoldBar build report
 
+## v0.2.2 release package — 2026-11-28
+
+- Built **0.2.2 (build 4)** from source commit `214df0e77c6583588bbfcd12f903496ad0123d1e`
+  with Xcode 27.2 on macOS 27.2. **156 Swift Testing tests in 15 suites passed**.
+  The universal Release build had no Swift source warnings. XcodeGen
+  reproduced the project and `git diff --check` passed.
+- `dist/FoldBar-0.2.2-macOS.zip` contains the Apple Development-signed app,
+  bilingual installation instructions, and license notices. ZIP CRC checks,
+  strict signature verification after extraction, and executable comparison
+  against the build passed. Bundle ID `local.foldbar.app`, team `42MUMXKY79`,
+  macOS minimum 14.0, and the arm64/x86_64 architectures were verified.
+- The archive is **2,067,108 bytes**, SHA-256
+  `edb3a1484b5f202d6c9d1700145dc6af8d3a60673e45dfee743e28a7b351ddab`.
+  Executable SHA-256 is
+  `5cf93162d5d97067310b42b7adf413114b1cb58285554471c36aa35d57c1093f`.
+- Local Gatekeeper assessment returned **3 (rejected)**. The package uses
+  Apple Development signing and has no notarization or stapled ticket.
+- Installed the extracted bundle at `/Applications/FoldBar.app`. Version 0.2.2
+  startup, clean quit, and relaunch passed. Panel open, close, Escape, and
+  the matching arrow direction passed on one display. Selected language,
+  appearance, membership, drag, and onboarding preferences matched before
+  and after the upgrade and relaunch.
+- A controlled replay of the original MuseLink artwork preserved colour and
+  rendered 976 near-opaque pixels. The preceding colour-fix build exercised
+  the live MuseLink drag workflow. This package pass did not include a live
+  MuseLink drag. Clean-Mac, macOS 14–26, Intel, and multi-display verification
+  remain pending.
+- The v0.2.0 and v0.2.1 archives are retained. The bilingual README links
+  identify v0.2.2 and its matching checksum and manifest.
+
 ## Trigger direction follows the overflow panel — 2026-11-28
 
 - The menu-bar chevron points up while the floating overflow panel is open.

@@ -12,14 +12,14 @@
 
 FoldBar 是一个原生 macOS 菜单栏收纳工具，面向菜单栏空间不足、尤其是使用刘海屏 Mac 的用户。把暂时不用的图标收进浮动面板，需要时点击菜单栏中的 FoldBar 箭头即可访问。
 
-**v0.2.1 · macOS 14+ · Apple Silicon / Intel · MIT**
+**v0.2.2 · macOS 14+ · Apple Silicon / Intel · MIT**
 
-[下载 v0.2.1](https://github.com/Aenvo/FoldBar/releases/tag/v0.2.1) · [SHA-256 校验和](https://github.com/Aenvo/FoldBar/releases/download/v0.2.1/SHA256SUMS.txt) · [构建清单](https://github.com/Aenvo/FoldBar/releases/download/v0.2.1/release-manifest.json) · [版本说明](dist/RELEASE_NOTES.md)
+[下载 v0.2.2](https://github.com/Aenvo/FoldBar/releases/tag/v0.2.2) · [SHA-256 校验和](https://github.com/Aenvo/FoldBar/releases/download/v0.2.2/SHA256SUMS.txt) · [构建清单](https://github.com/Aenvo/FoldBar/releases/download/v0.2.2/release-manifest.json) · [版本说明](dist/RELEASE_NOTES.md)
 
 > **安装前须知**
 >
 > - 安装包使用 Apple Development 开发签名，尚未经过 Developer ID 签名、Apple 公证或装订。本机 Gatekeeper 评估未通过；首次打开可能被系统阻止，需要按[首次打开说明](#首次打开被系统阻止时)手动确认。受管理设备可能不允许这样做。
-> - 系统要求为 macOS 14+，包含 Apple Silicon 与 Intel 两种架构。当前只完成了 macOS 27.2 本机升级与短时启动检查；干净 Mac、macOS 14–26 和 Intel 的完整安装及交互验收仍待完成。
+> - 系统要求为 macOS 14+，包含 Apple Silicon 与 Intel 两种架构。已在 macOS 27.2 的单屏 Mac 上验证升级和面板交互。干净 Mac、macOS 14–26、Intel 和多显示器的完整验收仍待完成。
 > - 正常使用需要分别授予**屏幕录制**与**辅助功能**权限。菜单栏截图只保存在内存中；详见[权限与数据](#权限与数据)。
 
 请先确认能够接受上述安装步骤和验证范围，再下载安装。需要自行签名时可从[源码构建](#构建与开发)。
@@ -35,7 +35,7 @@ FoldBar 是一个原生 macOS 菜单栏收纳工具，面向菜单栏空间不�
 
 ## 快速开始
 
-1. 在[发布页](https://github.com/Aenvo/FoldBar/releases/tag/v0.2.1)的 **Assets（附件）** 中下载 `FoldBar-0.2.1-macOS.zip` 和 `SHA256SUMS.txt`。
+1. 在[发布页](https://github.com/Aenvo/FoldBar/releases/tag/v0.2.2)的 **Assets（附件）** 中下载 `FoldBar-0.2.2-macOS.zip` 和 `SHA256SUMS.txt`。
 
    打开 Mac 的“终端”，输入 `shasum -a 256` 后按一次空格，把下载的 ZIP 从访达拖进终端窗口，再按回车。打开 `SHA256SUMS.txt`，找到 ZIP 对应的那一行。两处开头的 64 个字符一致即可继续。
 2. 在访达中双击 ZIP 解压，将 `FoldBar.app` 拖入“应用程序”，再从“应用程序”双击打开。如果 macOS 拦截，请查看[首次打开说明](#首次打开被系统阻止时)。包内附有中英文 `INSTALL.txt` 和许可证。
@@ -52,7 +52,7 @@ FoldBar 是一个原生 macOS 菜单栏收纳工具，面向菜单栏空间不�
 | 切换界面语言 | 设置 › 语言；保存后立即生效，无需重启 |
 | 登录时启动 | 右键点击 FoldBar 箭头，切换“登录时启动” |
 
-“直接拖动菜单栏图标”默认关闭，启用后可在面板打开期间免按 ⌘ 拖动。macOS 27 上，从当前源码构建的 FoldBar 会在打开面板后优先复核已识别的图标，复核通过即可拖入。新图标会随后台扫描陆续可用。下载的 v0.2.1 安装包仍需等待全量扫描完成。
+“直接拖动菜单栏图标”默认关闭，启用后可在面板打开期间免按 ⌘ 拖动。macOS 27 上，打开面板后会优先复核已识别的图标，复核通过即可拖入。新图标会随后台扫描陆续可用。
 
 ### 首次打开被系统阻止时
 

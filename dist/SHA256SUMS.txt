@@ -1,2 +1,2 @@
-f249dd56da66345961187bd53aea7e0a5701b74044e1e5962a04c6b83c251318  FoldBar-0.2.1-macOS.zip
-affeb3c22a6aa12a0db8806fc0bf7f19deb5c5fd8b01049fb4f918674b67915f  release-manifest.json
+edb3a1484b5f202d6c9d1700145dc6af8d3a60673e45dfee743e28a7b351ddab  FoldBar-0.2.2-macOS.zip
+89eeb94fb08beb3d6700efdad9a111e1e4270686bac0082ee593e088195de557  release-manifest.json

@@ -12,14 +12,14 @@
 
 FoldBar is a native macOS utility for crowded menu bars, especially on Macs with a notch. Collect less-used icons in a floating panel, then click the FoldBar arrow in the menu bar to reach them.
 
-**v0.2.1 · macOS 14+ · Apple Silicon / Intel · MIT**
+**v0.2.2 · macOS 14+ · Apple Silicon / Intel · MIT**
 
-[Download v0.2.1](https://github.com/Aenvo/FoldBar/releases/tag/v0.2.1) · [SHA-256 checksums](https://github.com/Aenvo/FoldBar/releases/download/v0.2.1/SHA256SUMS.txt) · [Build manifest](https://github.com/Aenvo/FoldBar/releases/download/v0.2.1/release-manifest.json) · [Version notes](dist/RELEASE_NOTES.md)
+[Download v0.2.2](https://github.com/Aenvo/FoldBar/releases/tag/v0.2.2) · [SHA-256 checksums](https://github.com/Aenvo/FoldBar/releases/download/v0.2.2/SHA256SUMS.txt) · [Build manifest](https://github.com/Aenvo/FoldBar/releases/download/v0.2.2/release-manifest.json) · [Version notes](dist/RELEASE_NOTES.md)
 
 > **Before you install**
 >
 > - The package uses an Apple Development signature, without Developer ID signing, Apple notarization, or stapling. It did not pass the local Gatekeeper assessment. macOS may block the first launch and require the manual confirmation in [First launch instructions](#if-macos-blocks-the-first-launch). Managed devices may prohibit this action.
-> - The minimum system is macOS 14+, with Apple Silicon and Intel architectures included. Only a local upgrade and short startup checks on macOS 27.2 have been completed. Full installation and interaction acceptance on a clean Mac, macOS 14–26, and Intel hardware remains pending.
+> - The minimum system is macOS 14+, with Apple Silicon and Intel architectures included. Upgrade and panel interaction were checked on a single-display Mac running macOS 27.2. Full clean-Mac, macOS 14–26, Intel, and multi-display checks remain pending.
 > - Normal use requires **Screen Recording** and **Accessibility** grants separately. Menu-bar screenshots stay in memory; see [Permissions and data](#permissions-and-data).
 
 Please check that these installation steps and validation limits suit you before downloading. You can [build from source](#build-and-development) to use your own signing identity.
@@ -35,7 +35,7 @@ Please check that these installation steps and validation limits suit you before
 
 ## Quick start
 
-1. Under **Assets** on the [release page](https://github.com/Aenvo/FoldBar/releases/tag/v0.2.1), download `FoldBar-0.2.1-macOS.zip` and `SHA256SUMS.txt`.
+1. Under **Assets** on the [release page](https://github.com/Aenvo/FoldBar/releases/tag/v0.2.2), download `FoldBar-0.2.2-macOS.zip` and `SHA256SUMS.txt`.
 
    Open Terminal, type `shasum -a 256` followed by a space, drag the downloaded ZIP from Finder into the Terminal window, and press Return. Open `SHA256SUMS.txt` and find the line for that ZIP. Continue once its first 64 characters match the first 64 characters of the Terminal output.
 2. Double-click the ZIP in Finder to extract it, drag `FoldBar.app` to Applications, and double-click it there. If macOS blocks the app, see the [first launch instructions](#if-macos-blocks-the-first-launch). The archive includes a bilingual `INSTALL.txt` and license files.
@@ -52,7 +52,7 @@ Please check that these installation steps and validation limits suit you before
 | Change interface language | Settings › Language; the saved choice applies immediately without restarting |
 | Launch at login | Right-click the FoldBar arrow and toggle “Launch at Login” |
 
-“Drag menu bar icons directly” is off by default. Enable it to drag without ⌘ while the panel is open. On macOS 27, a build from the current source checks known icons as soon as the panel opens and accepts them once verified. Newly discovered icons become available as the background scan finds them. The downloadable v0.2.1 package waits for the full scan before accepting imports.
+“Drag menu bar icons directly” is off by default. Enable it to drag without ⌘ while the panel is open. On macOS 27, known icons become draggable as soon as the panel verifies them. Newly discovered icons become available as the background scan finds them.
 
 ### If macOS blocks the first launch
 
