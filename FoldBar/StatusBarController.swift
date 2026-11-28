@@ -417,19 +417,12 @@ final class StatusBarController {
 
     private func updateToggleIcon() {
         guard let button = toggleItem.button else { return }
-        if isImportTargetingToggle {
-            // Keep the same symbol while targeting so the status item's frame
-            // cannot shift underneath the fixed drop-target geometry.
-            button.image = symbol("chevron.down")
-            button.contentTintColor = .controlAccentColor
-            button.toolTip = L10n.text(.collectTooltip)
-            return
-        }
-
-        let showsManagedItems = expandedMenuBarPanel.isVisible || !isCollapsed
+        let showsManagedItems = panel.isVisible || expandedMenuBarPanel.isVisible || !isCollapsed
         button.image = symbol(showsManagedItems ? "chevron.up" : "chevron.down")
-        button.contentTintColor = nil
-        button.toolTip = "FoldBar"
+        // Highlight the existing arrow while it is an active drop target so
+        // the target frame remains stable during the gesture.
+        button.contentTintColor = isImportTargetingToggle ? .controlAccentColor : nil
+        button.toolTip = isImportTargetingToggle ? L10n.text(.collectTooltip) : "FoldBar"
     }
 
     private func symbol(_ name: String) -> NSImage? {
@@ -473,9 +466,11 @@ final class StatusBarController {
             },
             onDismiss: { [weak self] in
                 self?.disarmMenuBarImport()
+                self?.updateToggleIcon()
                 self?.armCollapsedItemMonitor()
             }
         )
+        updateToggleIcon()
         // A suspended reconciliation must not publish an older visibility set
         // after the user starts an import or activation from this panel.
         disarmCollapsedItemMonitor()

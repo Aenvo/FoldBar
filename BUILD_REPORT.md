@@ -1,5 +1,19 @@
 # FoldBar build report
 
+## Trigger direction follows the overflow panel — 2026-11-28
+
+- The menu-bar chevron points up while the floating overflow panel is open.
+  Closing it restores the down direction when the menu bar is collapsed.
+  Drop-target feedback changes the tint and tooltip using the same direction.
+- On the installed build on macOS 27.2, Accessibility reported down, up, and
+  down when opening and closing via the trigger. Escape also closed the panel
+  and restored down. The trigger frame stayed identical across the checks.
+- XcodeGen reproduced the project. All **156 Swift Testing tests in 15 suites
+  passed**, and the universal Release build completed without source warnings.
+  The signed app passed strict verification and runs from
+  `/Applications/FoldBar.app`. Its executable SHA-256 is
+  `78c77e5f5985fcdea3836d2f9a1d4f6e937701236b15eaf691aa7bd1e1686a91`.
+
 ## Multicolour menu-bar artwork — 2026-11-28
 
 - MuseLink's native artwork includes a dark rounded-square backing. Its
