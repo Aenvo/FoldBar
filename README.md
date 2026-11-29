@@ -1,29 +1,41 @@
 <p align="center">
-  <img src="docs/assets/foldbar-icon.png" alt="FoldBar 应用图标：深色背景上的白色向下折角" width="112">
+  <img src="docs/assets/foldbar-icon.png" alt="FoldBar 应用图标" width="96" height="96">
 </p>
 
 <h1 align="center">FoldBar</h1>
 
 <p align="center">
-  给拥挤的 Mac 菜单栏留一点空间。把不常用的图标收进浮动面板，需要时点开，也能随时拖回菜单栏常驻。
+  <strong>给拥挤的 Mac 菜单栏留一点空间。</strong><br>
+  把不常用的图标收进浮动面板，随时点开或拖回菜单栏。
 </p>
 
 <p align="center">
-  <a href="README.md">简体中文</a> · <a href="README.en.md">English</a> ·
-  <a href="https://github.com/Aenvo/FoldBar/releases/latest">下载最新版</a> ·
-  <a href="#快速开始">快速开始</a> · <a href="#从源码构建">源码构建</a> ·
+  <a href="https://github.com/Aenvo/FoldBar/releases/latest"><strong>下载最新版</strong></a> ·
+  <a href="#演示视频">观看演示</a> ·
+  <a href="#快速开始">快速开始</a>
+</p>
+
+<p align="center">
+  <sub>v0.2.2 · macOS 14+ · Apple Silicon / Intel · <a href="LICENSE">MIT</a></sub><br>
+  <strong>简体中文</strong> · <a href="README.en.md">English</a> ·
+  <a href="#从源码构建">源码构建</a> ·
   <a href="dist/RELEASE_NOTES.md">版本说明</a>
 </p>
 
-<p align="center">macOS 14+ · Apple Silicon / Intel · MIT</p>
+<a name="演示视频"></a>
+<h2 align="center">演示视频</h2>
 
-## 演示视频
+<p align="center">
+  <a href="docs/assets/foldbar-demo.mp4">
+    <img src="docs/assets/foldbar-demo-poster.jpg" alt="FoldBar 实机录屏封面，显示展开的菜单栏面板" width="520">
+  </a>
+</p>
 
-[![FoldBar 实机录屏，显示菜单栏和展开的图标面板](docs/assets/foldbar-demo-poster.jpg)](docs/assets/foldbar-demo.mp4)
-
-[打开 52 秒演示](docs/assets/foldbar-demo.mp4) · [下载 MP4](docs/assets/foldbar-demo.mp4?raw=1)
-
-这段录屏来自较早版本，展示了打开面板、点击图标、拖入和移出图标，以及切换面板外观。
+<p align="center">
+  <a href="docs/assets/foldbar-demo.mp4"><strong>打开 52 秒演示</strong></a> ·
+  <a href="docs/assets/foldbar-demo.mp4?raw=1">下载 MP4</a><br>
+  <sub>早期版本实录，展示收纳、移出和外观切换。</sub>
+</p>
 
 ## 核心亮点
 
@@ -34,12 +46,13 @@
 
 ## 快速开始
 
+> [!IMPORTANT]
 > 安装包使用 Apple Development 开发签名，尚未公证。本机 Gatekeeper 评估未通过，下载后首次打开可能需要[单独确认](#首次打开被系统阻止时)。受管理的 Mac 可能限制这项操作。
 
-1. 从 [v0.2.2 发布页](https://github.com/Aenvo/FoldBar/releases/tag/v0.2.2) 下载 `FoldBar-0.2.2-macOS.zip` 和 [SHA256SUMS.txt](https://github.com/Aenvo/FoldBar/releases/download/v0.2.2/SHA256SUMS.txt)。在终端输入 `shasum -a 256` 加一个空格，将 ZIP 拖进终端后按回车。结果应与校验文件里对应 ZIP 的那一行一致。
-2. 解压并将 `FoldBar.app` 拖入「应用程序」，从那里打开。升级时，先退出旧版再替换。
-3. 分别授予**屏幕录制**与**辅助功能**权限。首次授予屏幕录制权限后，可能需要重新启动 FoldBar。
-4. 点击菜单栏中的 FoldBar 箭头打开面板，按住 ⌘ 将可见的菜单栏图标拖入面板。
+1. **下载并校验。** 从 [v0.2.2 发布页](https://github.com/Aenvo/FoldBar/releases/tag/v0.2.2) 下载 `FoldBar-0.2.2-macOS.zip` 和 [SHA256SUMS.txt](https://github.com/Aenvo/FoldBar/releases/download/v0.2.2/SHA256SUMS.txt)。在终端输入 `shasum -a 256` 加一个空格，将 ZIP 拖进终端后按回车，核对校验值。
+2. **放入「应用程序」。** 解压并将 `FoldBar.app` 拖入「应用程序」，从那里打开。升级时先退出旧版，再替换。
+3. **完成授权。** 分别授予**屏幕录制**与**辅助功能**权限。首次授予屏幕录制权限后，可能需要重新启动 FoldBar。
+4. **收起第一个图标。** 点击菜单栏的 FoldBar 箭头，按住 ⌘ 将可见的图标拖入面板。
 
 打开期间，箭头朝上。再点一次、按 Esc 或点击面板外可关闭。
 
