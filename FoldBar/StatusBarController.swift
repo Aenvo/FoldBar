@@ -52,6 +52,8 @@ final class StatusBarController {
     private var externalDragItemID: CGWindowID?
     private var importPreviewCache = MenuBarImportPreviewCache<NSImage>()
     private var backgroundCaptureRetryPolicy = MenuBarCaptureRetryPolicy()
+    private var retainedOwnerCount = 0
+    private var imageRetention = MenuBarImageRetentionPolicy()
     private var cachedItems: [CapturedItem] = []
     private var cachedPrivateBundleIdentifiers: Set<String> {
         Set(cachedItems.map { $0.window.bundleIdentifier })
@@ -636,11 +638,41 @@ final class StatusBarController {
             capturedIDs: Set(newlyCaptured.map(\.id)),
             now: ProcessInfo.processInfo.systemUptime
         )
-        let candidate: [CapturedItem] = reusable + newlyCaptured
+        typealias Owner = MenuBarInventoryRefreshPolicy.Application
+        func owner(_ window: MenuBarItemWindow) -> Owner? {
+            guard let identity = window.accessibilityIdentity else { return nil }
+            return Owner(processIdentifier: identity.processIdentifier,
+                         bundleIdentifier: identity.bundleIdentifier,
+                         launchDate: identity.launchDate)
+        }
+        let cachedOwners = Set(cachedItems.compactMap { owner($0.window) })
+        let observedOwners = Set(liveItems.compactMap { owner($0) })
+        let status = MenuBarAccessibility.missingOwnerStatus(
+            needed: !cachedOwners.isSubset(of: observedOwners)
+        )
+        let retained = imageRetention.retainedOwners(
+            cached: cachedOwners,
+            observed: observedOwners,
+            running: status.running,
+            incomplete: status.incomplete
+        )
+        if retainedOwnerCount != retained.count {
+            retainedOwnerCount = retained.count
+            Self.importLogger.notice(
+                "background refresh retained=\(retained.count, privacy: .public) incomplete=\(retained.intersection(status.incomplete).count, privacy: .public)"
+            )
+        }
+        let liveIDs = Set(liveItems.map(\.id))
+        let preserved = cachedItems.filter {
+            managedBundleIdentifiers.contains($0.window.bundleIdentifier)
+                && !liveIDs.contains($0.id)
+                && owner($0.window).map(retained.contains) == true
+        }
+        let candidate: [CapturedItem] = reusable + newlyCaptured + preserved
         let completeBundles = Self.completeCapturedBundles(
             among: liveItems,
             captured: candidate
-        )
+        ).union(preserved.map { $0.window.bundleIdentifier })
         guard await visibilityRestriction.apply(
             hiddenBundleIdentifiers: completeBundles
         ), !Task.isCancelled else { return }

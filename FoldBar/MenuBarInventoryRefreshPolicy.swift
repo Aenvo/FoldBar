@@ -108,3 +108,29 @@ struct MenuBarInventoryRefreshPolicy {
         return merged
     }
 }
+
+/// Only the panel may reuse an old image. Never publish its frame as a live
+/// AX result for capture, hit testing, or event forwarding.
+struct MenuBarImageRetentionPolicy {
+    typealias Application = MenuBarInventoryRefreshPolicy.Application
+    private var emptyReads: [Application: Int] = [:]
+
+    mutating func retainedOwners(
+        cached: Set<Application>,
+        observed: Set<Application>,
+        running: Set<Application>,
+        incomplete: Set<Application>
+    ) -> Set<Application> {
+        var next: [Application: Int] = [:]
+        let observedBundles = Set(observed.map(\.bundleIdentifier))
+        for owner in cached.intersection(running) {
+            guard owner.launchDate != nil, !owner.bundleIdentifier.isEmpty,
+                  !observedBundles.contains(owner.bundleIdentifier) else { continue }
+            // A failed read cannot confirm removal. Allow two complete but
+            // empty polls while an application rebuilds its menu bar.
+            next[owner] = incomplete.contains(owner) ? 0 : min(3, (emptyReads[owner] ?? 0) + 1)
+        }
+        emptyReads = next
+        return Set(next.filter { $0.value < 3 }.keys)
+    }
+}

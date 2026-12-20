@@ -213,4 +213,42 @@ struct InventoryRefreshPolicyTests {
         #expect(retry.isFullSweep)
         #expect(retry.applications == [first, second])
     }
+
+    @Test("Nine incomplete reads keep panel images until a complete scan recovers")
+    func batchReadFailure() {
+        var policy = MenuBarImageRetentionPolicy()
+        let owners = Set((1...9).map { app(pid_t($0), "test.\($0)") })
+        for _ in 0..<6 {
+            let kept = policy.retainedOwners(cached: owners, observed: [], running: owners, incomplete: owners)
+            #expect(kept == owners)
+        }
+        let recovered = policy.retainedOwners(cached: owners, observed: owners, running: owners, incomplete: [])
+        #expect(recovered.isEmpty)
+    }
+
+    @Test("Only three consecutive complete empty polls confirm removal")
+    func emptyReads() {
+        var policy = MenuBarImageRetentionPolicy()
+        let owner = app(42)
+        for failed in [false, false, true, false, false] {
+            let kept = policy.retainedOwners(cached: [owner], observed: [], running: [owner],
+                                             incomplete: failed ? [owner] : [])
+            #expect(kept == [owner])
+        }
+        let removed = policy.retainedOwners(cached: [owner], observed: [], running: [owner], incomplete: [])
+        #expect(removed.isEmpty)
+    }
+
+    @Test("Exit, PID reuse and another live instance cannot inherit old images")
+    func generationSafety() {
+        var policy = MenuBarImageRetentionPolicy()
+        let owner = app(42)
+        for running: Set<Application> in [[], [app(42, launchedAt: 2)]] {
+            let kept = policy.retainedOwners(cached: [owner], observed: [], running: running, incomplete: [owner])
+            #expect(kept.isEmpty)
+        }
+        let kept = policy.retainedOwners(cached: [owner], observed: [app(43)],
+                                         running: [owner, app(43)], incomplete: [owner])
+        #expect(kept.isEmpty)
+    }
 }

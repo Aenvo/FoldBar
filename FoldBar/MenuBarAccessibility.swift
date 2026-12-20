@@ -30,6 +30,17 @@ enum MenuBarAccessibility {
         let observedAt: ContinuousClock.Instant
     }
 
+    @MainActor private static var incompleteReads: Set<Application> = []
+
+    @MainActor
+    static func missingOwnerStatus(needed: Bool) -> (
+        running: Set<MenuBarInventoryRefreshPolicy.Application>,
+        incomplete: Set<MenuBarInventoryRefreshPolicy.Application>
+    ) {
+        guard needed, AXIsProcessTrusted() else { return ([], []) }
+        return (Set(runningApplications().map(\.generation)), incompleteReads)
+    }
+
     private typealias Application = MenuBarInventoryRefreshPolicy.Application
     private static let menuBarAgent = "com.apple.MenuBarAgent"
 
@@ -39,6 +50,7 @@ enum MenuBarAccessibility {
     }
 
     private struct ScanResult: Sendable {
+        let incomplete: Set<Application>
         let inventory: [Application: [Snapshot]]
         let systemOverflowApplication: Application?
         let systemOverflowFrame: CGRect?
@@ -233,6 +245,7 @@ enum MenuBarAccessibility {
         while true {
             guard AXIsProcessTrusted() else {
                 refreshTask?.task.cancel()
+                incompleteReads.removeAll()
                 cachedInventory = [:]
                 cachedSystemOverflowApplication = nil
                 cachedSystemOverflowFrame = nil
@@ -284,7 +297,7 @@ enum MenuBarAccessibility {
                 id: nextRefreshID,
                 selection: selection,
                 task: Task.detached(priority: .utility) {
-                    scan(applications: selected, reservedIDs: reservedIDs)
+                    scan(applications: selected, reservedIDs: reservedIDs, trackIncompleteReads: true)
                 }
             )
             refreshTask = pending
@@ -325,6 +338,7 @@ enum MenuBarAccessibility {
 
     @MainActor
     private static func pruneCache(runningApplications: Set<Application>) {
+        incompleteReads.formIntersection(runningApplications)
         cachedInventory = MenuBarInventoryRefreshPolicy.merging(
             [:],
             into: cachedInventory,
@@ -347,6 +361,7 @@ enum MenuBarAccessibility {
         guard refreshTask?.id == pending.id else { return }
         refreshTask = nil
         guard AXIsProcessTrusted() else {
+            incompleteReads.removeAll()
             cachedInventory = [:]
             cachedSystemOverflowApplication = nil
             cachedSystemOverflowFrame = nil
@@ -356,6 +371,8 @@ enum MenuBarAccessibility {
         let liveApplications = Set(runningApplications().map(\.generation))
         pruneCache(runningApplications: liveApplications)
         guard !result.wasCancelled else { return }
+        incompleteReads.subtract(result.inventory.keys)
+        incompleteReads.formUnion(result.incomplete.intersection(liveApplications))
         lastRefreshStatistics = RefreshStatistics(
             scannedApplications: result.inventory.count,
             runningApplications: pending.selection.runningApplications.count,
@@ -385,8 +402,10 @@ enum MenuBarAccessibility {
         applications: [RunningApplicationIdentity],
         reservedIDs: Set<CGWindowID>,
         preferredIDs: [MenuBarAccessibilityIdentity: CGWindowID] = [:],
-        completeBundle: String? = nil
+        completeBundle: String? = nil,
+        trackIncompleteReads: Bool = false
     ) -> ScanResult {
+        var incomplete: Set<Application> = []
         var inventory: [Application: [Snapshot]] = [:]
         var usedIDs = reservedIDs
         var systemOverflowApplication: Application?
@@ -406,6 +425,10 @@ enum MenuBarAccessibility {
                 guard let extras = menuExtras(in: appElement, requiresCompleteRead: true)
                 else { continue }
                 elements = extras
+            } else if trackIncompleteReads {
+                let extras = menuExtras(in: appElement, requiresCompleteRead: true)
+                if extras == nil { incomplete.insert(generation) }
+                elements = extras ?? []
             } else {
                 elements = menuExtras(in: appElement)
             }
@@ -445,7 +468,10 @@ enum MenuBarAccessibility {
                 ))
             }
             guard !Task.isCancelled else { break }
-            if requiresAllExtras, snapshots.count != elements.count { continue }
+            if snapshots.count != elements.count {
+                if requiresAllExtras { continue }
+                incomplete.insert(generation)
+            }
             inventory[generation] = snapshots
             if generation.bundleIdentifier == menuBarAgent {
                 systemOverflowApplication = generation
@@ -453,6 +479,7 @@ enum MenuBarAccessibility {
             }
         }
         return ScanResult(
+            incomplete: incomplete,
             inventory: inventory,
             systemOverflowApplication: systemOverflowApplication,
             systemOverflowFrame: systemOverflowFrame,

@@ -67,6 +67,8 @@ If you don't see “Open Anyway,” this version may be blocked on your Mac. A M
 
 If you already have FoldBar installed, quit it before replacing the copy in Applications with the extracted `FoldBar.app`. Then open the new version.
 
+In the current source build on macOS 27, FoldBar keeps a running app’s collected icons during temporary read failures. Three consecutive complete scans with no icons remove its cached images. Quitting or restarting the app discards the old process’s images.
+
 ## Compatibility and limitations
 
 macOS 13 and earlier are unsupported. The deployment target is macOS 14.0, and the most recent Release build contains `arm64` and `x86_64`. The current version has passed build and short runtime checks on macOS 27; updated hands-on acceptance on macOS 14–26 remains pending.

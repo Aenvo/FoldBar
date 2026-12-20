@@ -1,5 +1,20 @@
 # FoldBar build report
 
+## Local background refresh fix — 2026-12-20
+
+- macOS 27.2, Xcode 27.3. XcodeGen left the project unchanged. All 159
+  Swift Testing tests in 15 suites passed, including batch read failures,
+  consecutive empty scans and process replacement. Universal Release built
+  without Swift source warnings. Xcode skipped AppIntents metadata extraction.
+- Installed the local 0.2.2 (4) build after a clean quit. Verified the same
+  designated requirement, team and bundle ID, strict signature and executable
+  match. Only /Applications/FoldBar.app was running after relaunch. The saved
+  19-app list was unchanged. Logs showed 12 successful item captures and
+  visibility assertion activation within 27 seconds of launch.
+- The original intermittent loss was not reproduced under controlled conditions.
+  Click, drag, privacy UI and multi-display behavior were not retested.
+  Published artifacts and the tracked ZIP remain unchanged.
+
 ## v0.2.2 release package — 2026-11-28
 
 - Built **0.2.2 (build 4)** from source commit `214df0e77c6583588bbfcd12f903496ad0123d1e`
