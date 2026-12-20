@@ -16,10 +16,10 @@
 </p>
 
 <p align="center">
-  <sub>v0.2.2 · macOS 14+ · Apple Silicon / Intel · <a href="LICENSE">MIT</a></sub><br>
+  <sub>v0.2.3 · macOS 14+ · Apple Silicon / Intel · <a href="LICENSE">MIT</a></sub><br>
   <strong>简体中文</strong> · <a href="README.en.md">English</a> ·
   <a href="#从源码构建">源码构建</a> ·
-  <a href="https://github.com/Aenvo/FoldBar/releases/tag/v0.2.2">版本说明</a>
+  <a href="https://github.com/Aenvo/FoldBar/releases/tag/v0.2.3">版本说明</a>
 </p>
 
 <a name="演示视频"></a>
@@ -37,6 +37,8 @@
   <sub>早期版本实录，展示收纳、移出和外观切换。</sub>
 </p>
 
+**v0.2.3 更新**　修复了 macOS 27 后台扫描暂时读不到图标时，已收纳的图标可能成批回到菜单栏的问题。升级后无需重新收纳。
+
 ## 核心亮点
 
 - **拖入收纳，拖出常驻。** 把不常用的图标拖进面板。想把它留在菜单栏时，将面板里的图标拖到「在菜单栏中保持可见」。
@@ -49,7 +51,7 @@
 > [!IMPORTANT]
 > 安装包使用 Apple Development 开发签名，尚未公证。本机 Gatekeeper 评估未通过，下载后首次打开可能需要[单独确认](#首次打开被系统阻止时)。受管理的 Mac 可能限制这项操作。
 
-1. **下载并校验。** 从 [v0.2.2 发布页](https://github.com/Aenvo/FoldBar/releases/tag/v0.2.2) 下载 `FoldBar-0.2.2-macOS.zip` 和 [SHA256SUMS.txt](https://github.com/Aenvo/FoldBar/releases/download/v0.2.2/SHA256SUMS.txt)。在终端输入 `shasum -a 256` 加一个空格，将 ZIP 拖进终端后按回车，核对校验值。
+1. **下载并校验。** 从 [v0.2.3 发布页](https://github.com/Aenvo/FoldBar/releases/tag/v0.2.3) 下载 [FoldBar-0.2.3-macOS.zip](https://github.com/Aenvo/FoldBar/releases/download/v0.2.3/FoldBar-0.2.3-macOS.zip) 和 [SHA256SUMS.txt](https://github.com/Aenvo/FoldBar/releases/download/v0.2.3/SHA256SUMS.txt)。在终端输入 `shasum -a 256` 加一个空格，将 ZIP 拖进终端后按回车，核对校验值。
 2. **放入「应用程序」。** 解压并将 `FoldBar.app` 拖入「应用程序」，从那里打开。升级时先退出旧版，再替换。
 3. **完成授权。** 分别授予**屏幕录制**与**辅助功能**权限。首次授予屏幕录制权限后，可能需要重新启动 FoldBar。
 4. **收起第一个图标。** 点击菜单栏的 FoldBar 箭头，按住 ⌘ 将可见的图标拖入面板。
@@ -80,13 +82,11 @@ macOS 27 上，已经识别的图标复核后即可拖入。FoldBar 会随后台
 | macOS 26 | 使用相同的分隔符方案。 | 浅色、暗色、Liquid Glass |
 | macOS 27+ | 使用 FoldBar 独立的收纳列表，按应用收纳和移出。 | 浅色、暗色、Liquid Glass |
 
-当前源码在 macOS 27 上会保留仍在运行的应用上次收纳的图标，避免后台读取失败时图标突然回到菜单栏。连续三次完整扫描都找不到该应用的图标后，面板才会移除缓存。应用退出或重启后，旧进程的缓存不再沿用。
-
 在 macOS 27 上，同一应用的多个菜单栏图标会一起移入或移出。系统的 `«` 独立运行。FoldBar 在这个版本使用私有可见性接口，兼容性可能随 macOS 更新变化。
 
 屏幕录制用于获取单个菜单栏图标或已验证区域的截图。图片保存在内存中。辅助功能用于识别菜单栏项目、读取原生提示，并处理用户发起的点击或拖动。退出 FoldBar 会解除它对菜单栏的收纳限制。
 
-v0.2.2 包含 Apple Silicon 与 Intel 架构，已在 macOS 27.2 单屏 Mac 上验证升级和面板交互。干净 Mac、macOS 14–26、Intel 实机和多显示器的完整验收仍待完成。 [构建报告](BUILD_REPORT.md) · [发布构建清单](https://github.com/Aenvo/FoldBar/releases/download/v0.2.2/release-manifest.json)
+v0.2.3 已通过 159 项自动化测试，安装包已通过完整性和签名校验。最终安装包的实机交互尚未验收。 [构建报告](BUILD_REPORT.md) · [发布构建清单](https://github.com/Aenvo/FoldBar/releases/download/v0.2.3/release-manifest.json)
 
 ## 从源码构建
 

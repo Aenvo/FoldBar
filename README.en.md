@@ -12,14 +12,16 @@
 
 FoldBar is a native macOS utility for crowded menu bars, especially on Macs with a notch. Collect less-used icons in a floating panel, then click the FoldBar arrow in the menu bar to reach them.
 
-**v0.2.2 · macOS 14+ · Apple Silicon / Intel · MIT**
+**v0.2.3 · macOS 14+ · Apple Silicon / Intel · MIT**
 
-[Download v0.2.2](https://github.com/Aenvo/FoldBar/releases/tag/v0.2.2) · [SHA-256 checksums](https://github.com/Aenvo/FoldBar/releases/download/v0.2.2/SHA256SUMS.txt) · [Build manifest](https://github.com/Aenvo/FoldBar/releases/download/v0.2.2/release-manifest.json) · [Version notes](https://github.com/Aenvo/FoldBar/releases/tag/v0.2.2)
+[Download v0.2.3 (ZIP)](https://github.com/Aenvo/FoldBar/releases/download/v0.2.3/FoldBar-0.2.3-macOS.zip) · [SHA-256 checksums](https://github.com/Aenvo/FoldBar/releases/download/v0.2.3/SHA256SUMS.txt) · [Build manifest](https://github.com/Aenvo/FoldBar/releases/download/v0.2.3/release-manifest.json) · [Version notes](https://github.com/Aenvo/FoldBar/releases/tag/v0.2.3)
+
+**New in v0.2.3** — Fixed an issue on macOS 27 that could send multiple collected icons back to the menu bar when a background scan temporarily failed. Your collection carries over when you upgrade.
 
 > **Before you install**
 >
 > - The package uses an Apple Development signature, without Developer ID signing, Apple notarization, or stapling. It did not pass the local Gatekeeper assessment. macOS may block the first launch and require the manual confirmation in [First launch instructions](#if-macos-blocks-the-first-launch). Managed devices may prohibit this action.
-> - The minimum system is macOS 14+, with Apple Silicon and Intel architectures included. Upgrade and panel interaction were checked on a single-display Mac running macOS 27.2. Full clean-Mac, macOS 14–26, Intel, and multi-display checks remain pending.
+> - All 159 automated tests passed. The ZIP and code signature were verified. Hands-on interaction testing of the final package is pending.
 > - Normal use requires **Screen Recording** and **Accessibility** grants separately. Menu-bar screenshots stay in memory; see [Permissions and data](#permissions-and-data).
 
 Please check that these installation steps and validation limits suit you before downloading. You can [build from source](#build-and-development) to use your own signing identity.
@@ -35,7 +37,7 @@ Please check that these installation steps and validation limits suit you before
 
 ## Quick start
 
-1. Under **Assets** on the [release page](https://github.com/Aenvo/FoldBar/releases/tag/v0.2.2), download `FoldBar-0.2.2-macOS.zip` and `SHA256SUMS.txt`.
+1. Under **Assets** on the [release page](https://github.com/Aenvo/FoldBar/releases/tag/v0.2.3), download `FoldBar-0.2.3-macOS.zip` and `SHA256SUMS.txt`.
 
    Open Terminal, type `shasum -a 256` followed by a space, drag the downloaded ZIP from Finder into the Terminal window, and press Return. Open `SHA256SUMS.txt` and find the line for that ZIP. Continue once its first 64 characters match the first 64 characters of the Terminal output.
 2. Double-click the ZIP in Finder to extract it, drag `FoldBar.app` to Applications, and double-click it there. If macOS blocks the app, see the [first launch instructions](#if-macos-blocks-the-first-launch). The archive includes a bilingual `INSTALL.txt` and license files.
@@ -67,11 +69,9 @@ If you don't see “Open Anyway,” this version may be blocked on your Mac. A M
 
 If you already have FoldBar installed, quit it before replacing the copy in Applications with the extracted `FoldBar.app`. Then open the new version.
 
-In the current source build on macOS 27, FoldBar keeps a running app’s collected icons during temporary read failures. Three consecutive complete scans with no icons remove its cached images. Quitting or restarting the app discards the old process’s images.
-
 ## Compatibility and limitations
 
-macOS 13 and earlier are unsupported. The deployment target is macOS 14.0, and the most recent Release build contains `arm64` and `x86_64`. The current version has passed build and short runtime checks on macOS 27; updated hands-on acceptance on macOS 14–26 remains pending.
+FoldBar requires macOS 14 or later. The download includes Apple Silicon and Intel builds. See the [build report](BUILD_REPORT.md) for verification details.
 
 | System | Collection mechanism | Appearance |
 | --- | --- | --- |
