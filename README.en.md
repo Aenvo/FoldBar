@@ -14,7 +14,7 @@ FoldBar is a native macOS utility for crowded menu bars, especially on Macs with
 
 **v0.2.2 · macOS 14+ · Apple Silicon / Intel · MIT**
 
-[Download v0.2.2](https://github.com/Aenvo/FoldBar/releases/tag/v0.2.2) · [SHA-256 checksums](https://github.com/Aenvo/FoldBar/releases/download/v0.2.2/SHA256SUMS.txt) · [Build manifest](https://github.com/Aenvo/FoldBar/releases/download/v0.2.2/release-manifest.json) · [Version notes](dist/RELEASE_NOTES.md)
+[Download v0.2.2](https://github.com/Aenvo/FoldBar/releases/tag/v0.2.2) · [SHA-256 checksums](https://github.com/Aenvo/FoldBar/releases/download/v0.2.2/SHA256SUMS.txt) · [Build manifest](https://github.com/Aenvo/FoldBar/releases/download/v0.2.2/release-manifest.json) · [Version notes](https://github.com/Aenvo/FoldBar/releases/tag/v0.2.2)
 
 > **Before you install**
 >

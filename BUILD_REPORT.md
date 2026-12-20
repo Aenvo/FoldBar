@@ -1,5 +1,18 @@
 # FoldBar build report
 
+## v0.2.3 release candidate — 2026-12-20
+
+- Source `6e36d35743d23cbd0dbf225cfcb47b886c242744`, version 0.2.3 (5), Xcode 27.3 on macOS 27.2.
+  All 159 tests in 15 suites passed. Universal Release built without Swift
+  source warnings. Xcode skipped AppIntents metadata extraction.
+- `dist/FoldBar-0.2.3-macOS.zip` (2,080,094 bytes) passed ZIP integrity,
+  extraction, strict signature and build comparison checks. Verified arm64
+  and x86_64, local.foldbar.app, team 42MUMXKY79, minimum macOS 14.0.
+  SHA-256 `c7f96d2ed820a13241f93140bf3a7b28d6e68cffc02ff60a2cd1b08a11f0f332`.
+- Apple Development signed. Gatekeeper rejected the extracted app (exit 3).
+  No notarization or stapling. The local runtime observations below concern
+  the prior build with the same fix. The versioned package was not launched.
+
 ## Local background refresh fix — 2026-12-20
 
 - macOS 27.2, Xcode 27.3. XcodeGen left the project unchanged. All 159

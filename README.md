@@ -19,7 +19,7 @@
   <sub>v0.2.2 · macOS 14+ · Apple Silicon / Intel · <a href="LICENSE">MIT</a></sub><br>
   <strong>简体中文</strong> · <a href="README.en.md">English</a> ·
   <a href="#从源码构建">源码构建</a> ·
-  <a href="dist/RELEASE_NOTES.md">版本说明</a>
+  <a href="https://github.com/Aenvo/FoldBar/releases/tag/v0.2.2">版本说明</a>
 </p>
 
 <a name="演示视频"></a>

@@ -1,9 +1,9 @@
 {
   "product": "FoldBar",
-  "version": "0.2.2",
-  "build": "4",
+  "version": "0.2.3",
+  "build": "5",
   "channel": "release",
-  "source_commit": "214df0e77c6583588bbfcd12f903496ad0123d1e",
+  "source_commit": "6e36d35743d23cbd0dbf225cfcb47b886c242744",
   "bundle_identifier": "local.foldbar.app",
   "minimum_macos": "14.0",
   "architectures": [
@@ -18,27 +18,24 @@
     "stapled": false
   },
   "validation": {
-    "swift_testing_tests": 156,
+    "swift_testing_tests": 159,
     "suites": 15,
     "release_build": true,
     "archive_integrity": true,
     "code_signature": true,
     "gatekeeper_assessment_exit_code": 3,
-    "local_macos_27_2_upgrade_startup_quit_relaunch": true,
-    "local_selected_preferences_preserved": true,
-    "local_panel_toggle_escape_and_arrow": true,
-    "muselink_artwork_replay": true,
-    "live_muselink_drag_on_final_package": false,
     "clean_mac_acceptance": false,
     "updated_macos_14_to_26_hands_on_acceptance": false,
     "intel_hardware_acceptance": false,
     "multi_display_acceptance": false,
-    "complete_click_drag_acceptance": false
+    "complete_click_drag_acceptance": false,
+    "final_package_runtime_tested": false,
+    "intermittent_failure_reproduced": false
   },
   "archive": {
-    "name": "FoldBar-0.2.2-macOS.zip",
-    "bytes": 2067108,
-    "sha256": "edb3a1484b5f202d6c9d1700145dc6af8d3a60673e45dfee743e28a7b351ddab"
+    "name": "FoldBar-0.2.3-macOS.zip",
+    "bytes": 2080094,
+    "sha256": "c7f96d2ed820a13241f93140bf3a7b28d6e68cffc02ff60a2cd1b08a11f0f332"
   },
-  "executable_sha256": "5cf93162d5d97067310b42b7adf413114b1cb58285554471c36aa35d57c1093f"
+  "executable_sha256": "0198d02105a43e56b51281591d769cba30ed3c6174a844ccf88c5079427cbf72"
 }
